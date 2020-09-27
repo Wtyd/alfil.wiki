@@ -1,12 +1,12 @@
 # Contributing
 If you detect an error and want to contribute by fixing it or want to add a new feature, you are free to do so. Please, read this document carefully.
 
-1. [Php Minimum Compatibility](#php-minimum-compatibility)
-1. [Create a Feature Branch](#create-a-feature-branch)
-1. [Check Static Code](#check-static-code)
-1. [Add tests](#add-tests)
-1. [CI Pipelines](#ci-pipelines)
-1. [Resume](#resume)
+1. [Php Minimum Compatibility](#1-php-minimum-compatibility)
+1. [Create a Feature Branch](#2-create-a-feature-branch)
+1. [Check Static Code](#3-check-static-code)
+1. [Add tests](#4-add-tests)
+1. [CI Pipelines](#5-ci-pipelines)
+1. [Resume](#6-resume)
 
 # 1. Php Minimum Compatibility
 At this moment the php minimum compatibility is with php 7.1. Please, the modified/added code must runt in this version.
