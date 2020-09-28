@@ -9,10 +9,10 @@ If you detect an error and want to contribute by fixing it or want to add a new 
 1. [Resume](#6-resume)
 
 # 1. Php Minimum Compatibility
-At this moment the php minimum compatibility is with php 7.1. Please, the modified/added code must runt in this version.
+At this moment the php minimum compatibility is with php 7.1. Please, the modified/added code must run in this version.
 
 # 2. Create a Feature Branch
-For ask for a pull request you must add your changes in a feature branch. Please, don't make a pull request from master.
+Create a feature branch to make your changes. Please, don't make a pull request from master.
 
 # 3. Check Static Code
 ## PSR-12 Coding Standard
@@ -21,10 +21,10 @@ For check if your changes are folling too PSR12, you can to launch GitHooks in t
 ```
 php bin/githooks tool:phpcs
 ```
-This fix all autofixable errors and show you the non fixable.
+This fixes all autofixable errors and show you the non fixable.
 
 ## Php Mess Detector
-In the same form of Phpcs, GitHooks apply somo rules from Phpmd (`phpmd-ruleset.xml`).
+In the same way of Phpcs, GitHooks applies some rules from Phpmd (`phpmd-ruleset.xml`).
 
 Only the `src` code will be checked with Phpmd:
 ```
@@ -32,7 +32,7 @@ php bin/githooks tool:phpmd
 ```
 
 ## Php Stan
-GitHooks pass 8 levels from phpstan. For check the code you can execute:
+GitHooks pass 8 levels from phpstan. To check the code you can execute:
 ```
 php bin/githooks tool:phpstan
 ```
@@ -44,7 +44,7 @@ php bin/githooks tool:all
 ```
 
 # 4. Add tests
-Add or modify the tests you think be needed. For run the complete test suite you can execute `vendor/bin/phpunit`. Please, don't ask for pull request without tests which check the new feature.
+Add or modify any test that you think that is needed to test your changes. For run the complete test suite you can execute `vendor/bin/phpunit`. Please, don't make a pull request without the corresponding tests.
 
 # 5. CI Pipelines
 GitHooks has two pipeline flows:
@@ -58,7 +58,7 @@ GitHooks has two pipeline flows:
 When you request for merge your feature branch with master you must ensure that your feature pipeline pass.
 
 # 6. Resume
-* **Create feature branches.** Don't ask us to pull from your master branch.
+* **Create feature branches.** Don't make a pull request from master branch.
 * **Check the code.** You can run `php bin/githooks tool:all`.
 * **Add tests!** Your patch won't be accepted if it doesn't have tests. You can run `vendor/bin/phpunit`.
 * **Feature flow must pass**.
