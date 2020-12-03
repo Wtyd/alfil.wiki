@@ -1,6 +1,13 @@
-# Console Commands
 GitHooks uses [Artisan](https://laravel.com/docs/8.x/artisan), the Laravel command-line interface under the hood. You can run `githooks list` to see all available commands.
 
+- [Conf](#conf)
+  - [`githooks conf:init`](#githooks-confinit)
+  - [`githooks conf:check`](#githooks-confcheck)
+- [Hook](#hook)
+  - [`githooks hook [hook, script]`](#githooks-hook-hook-script)
+  - [`githooks hook:clean [hook]`](#githooks-hookclean-hook)
+- [Tool](#tool)
+  - [`githooks tool:all`](#githooks-toolall)
 # Conf
 ## `githooks conf:init`
 Creates the configuration file (`githooks.yml`) in the root of the project path. You can move to the *qa* directory. GitHooks will search these two paths for the file githooks.yml.

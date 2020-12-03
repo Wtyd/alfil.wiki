@@ -1,7 +1,5 @@
-# Contributing
 If you detect an error and want to contribute by fixing it or want to add a new feature, you are free to do so. Please, read this document carefully.
 
-- [Contributing](#contributing)
 - [1. Php Minimum Compatibility](#1-php-minimum-compatibility)
 - [2. Create a Feature Branch](#2-create-a-feature-branch)
 - [3. Check Static Code](#3-check-static-code)
@@ -69,4 +67,4 @@ When you request for merge your feature branch with master you must ensure that 
 * **Create feature branches.** Don't make a pull request from master branch.
 * **Check the code.** You can run `php bin/githooks tool:all`.
 * **Add tests!** Your patch won't be accepted if it doesn't have tests. You can run `vendor/bin/phpunit`.
-* **Feature flow must pass**.
+* **Branch flows must pass** (Code Analysis, Executable Finder and Feature flow).
