@@ -56,7 +56,7 @@ if (!empty($backFiles)) {
     }
 }
 
-passthru('vendor/bin/phpunit tests/Unit/PruebaTest.php ', $exitPhpunit);
+passthru('vendor/bin/phpunit tests/Unit/MyClassTest.php ', $exitPhpunit);
 
 if (0 !== $exitPhpunit) {
     echo "\n❌ \e[41m\e[30mSome tests failed\033[0m\n";
@@ -74,7 +74,7 @@ To ensure that it is configured automatically, we can configure the command in t
       "vendor/bin/githooks hook pre-commit MyCustomPrecommit.php"
     ],
     "post-install-cmd": [
-      "githooks hook pre-commit customScript.php"
+      "vendor/bin/githooks hook pre-commit MyCustomPrecommit.php"
     ]
 }
 ```
@@ -91,6 +91,7 @@ githooks tool security-checker
 githooks tool parallel-lint
 githooks tool phpcpd
 githooks tool phpcs
+githooks tool phpcbf
 githooks tool phpmd
 githooks tool phpstan
 ```
@@ -98,7 +99,7 @@ This way GitHooks prints the command for run the tool under the hood and then ru
 <p>
     <img src="https://i.ibb.co/tXPb9Sn/phpmd.png" alt="Imagen de una herramienta">
 </p>
-Is posible run all the tools settet in githooks.yml at same time:
+Is posible run all the tools setted in githooks.yml at same time:
 
 ```bash
 githooks tool all
