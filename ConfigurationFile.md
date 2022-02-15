@@ -42,7 +42,7 @@ Options:
 If `Options` tag not exists `execution` will setted to `full`.
 
 ## 1.2. Tools
-It is an array with the name of the tools that GitHooks will run. See the [README.md](../blob/2.x/README.md).
+It is an array with the name of the tools that GitHooks will run. See the [README.md](../blob/2.x/README.md#tools).
 
 **Attention:** the order in which the tools are is the order in which they will be executed.
 
@@ -67,23 +67,25 @@ There are no mandatory options for any tool. GitHooks support a subset of all po
 
 ## 1.4. Phpstan
 
-| Argument       | Description                                                 | Examples                                         |
-| -------------- | ----------------------------------------------------------- | ------------------------------------------------ |
-| executablePath | String. Path to executable. Default 'phpstan'               | phpstan, 'vendor/bin/phpstan', 'path/to/phpstan' |
-| paths          | Array. Paths or files against the tool will be executed     | ['./src'], ['./src', './app/MiFile.php']         |
-| otherArguments | String. Flags or arguments that are not covered in GitHooks | '--no-progress', '--no-progress --ansi'          |
-| config         | String. Path to configuration file                          | 'phpstan.neon', 'path/to/phpstan.neon'           |
-| memory-limit   | String. Set the php memory limit while phpstan is running   | '1M', '2000M', '1G'                              |
-| level          | Integer. Default 0, max 8.                                  | 0, 1, 5, 8                                       |
+| Argument           | Description                                                         | Examples                                         |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------ |
+| executablePath     | String. Path to executable. Default 'phpstan'                       | phpstan, 'vendor/bin/phpstan', 'path/to/phpstan' |
+| paths              | Array. Paths or files against the tool will be executed             | ['./src'], ['./src', './app/MiFile.php']         |
+| otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '--no-progress', '--no-progress --ansi'          |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                      |
+| config             | String. Path to configuration file                                  | 'phpstan.neon', 'path/to/phpstan.neon'           |
+| memory-limit       | String. Set the php memory limit while phpstan is running           | '1M', '2000M', '1G'                              |
+| level              | Integer. Default 0, max 8.                                          | 0, 1, 5, 8                                       |
 
 ## 1.5. Parallel-lint
 
-| Argument       | Description                                                 | Examples                                                           |
-| -------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
-| executablePath | String. Path to executable. Default 'parallel-lint'         | parallel-lint, 'vendor/bin/parallel-lint', 'path/to/parallel-lint' |
-| paths          | Array. Paths or files against the tool will be executed     | [src], [src, './app/MiFile.php']                                   |
-| otherArguments | String. Flags or arguments that are not covered in GitHooks | '--colors'                                                         |
-| exclude        | Array. Paths or files to exclude.                           | [vendor], [vendor, './app/MiFile.php']                             |
+| Argument           | Description                                                         | Examples                                                           |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| executablePath     | String. Path to executable. Default 'parallel-lint'                 | parallel-lint, 'vendor/bin/parallel-lint', 'path/to/parallel-lint' |
+| paths              | Array. Paths or files against the tool will be executed             | [src], [src, './app/MiFile.php']                                   |
+| otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '--colors'                                                         |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                                        |
+| exclude            | Array. Paths or files to exclude.                                   | [vendor], [vendor, './app/MiFile.php']                             |
 
 ## 1.6. Phpcs and Phpcbf
 
@@ -92,6 +94,7 @@ There are no mandatory options for any tool. GitHooks support a subset of all po
 | executablePath        | String. Path to executable. Default 'phpcs' or 'phpcbf'                  | phpcs, 'vendor/bin/phpcbf', 'path/to/phpcs'         |
 | paths                 | Array. Paths or files against the tool will be executed                  | [src], [src, './app/MiFile.php']                    |
 | otherArguments        | String. Flags or arguments that are not covered in GitHooks              | '--report=summary', '--report=summary --parallel=2' |
+| ignoreErrorsOnExit    | Boolean. Avoids error when the tool found trouble. Default `false`.      | true, false                                         |
 | standard              | String. Rules or configuration file with the rules.                      | 'PSR12', 'Squizs', 'Generic', 'PEAR', 'myrules.xml' |
 | ignore                | Array. Paths or files to exclude.                                        | [vendor], [vendor, './app/MiFile.php']              |
 | error-severity        | Integer. Level of error to detect.                                       | 1, 5                                                |
@@ -131,29 +134,32 @@ Phpcbf takes the phpcs configuration but override the variable `paths` and `exec
 
 ## 1.7. Phpmd
 
-| Argument       | Description                                                 | Examples                                          |
-| -------------- | ----------------------------------------------------------- | ------------------------------------------------- |
-| executablePath | String. Path to executable. Default 'phpmd'                 | phpmd, 'vendor/bin/phpmd', 'path/to/phpmd'        |
-| paths          | Array. Paths or files against the tool will be executed     | ['./src'], ['./src', './app/MiFile.php']          |
-| otherArguments | String. Flags or arguments that are not covered in GitHooks | '--strict'                                        |
-| rules          | String. Rules or configuration file with the rules.         | 'controversial,codesize', 'naming', 'myrules.xml' |
-| exclude        | Array. Paths or files to exclude.                           | ['./vendor'], ['./vendor', './app/MiFile.php']    |
+| Argument           | Description                                                         | Examples                                          |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------- |
+| executablePath     | String. Path to executable. Default 'phpmd'                         | phpmd, 'vendor/bin/phpmd', 'path/to/phpmd'        |
+| paths              | Array. Paths or files against the tool will be executed             | ['./src'], ['./src', './app/MiFile.php']          |
+| otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '--strict'                                        |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                       |
+| rules              | String. Rules or configuration file with the rules.                 | 'controversial,codesize', 'naming', 'myrules.xml' |
+| exclude            | Array. Paths or files to exclude.                                   | ['./vendor'], ['./vendor', './app/MiFile.php']    |
 
 ## 1.8. Phpcpd
 
-| Argument       | Description                                                 | Examples                                      |
-| -------------- | ----------------------------------------------------------- | --------------------------------------------- |
-| executablePath | String. Path to executable. Default 'phpcpd'                | phpcpd, 'vendor/bin/phpcpd', 'path/to/phpcpd' |
-| paths          | Array. Paths or files against the tool will be executed     | [src], [src, './app/MiFile.php']              |
-| exclude        | Array. Paths or files to exclude.                           | [vendor], [vendor, './app/MiFile.php']        |
-| otherArguments | String. Flags or arguments that are not covered in GitHooks | '--min-lines=5'                               |
+| Argument           | Description                                                         | Examples                                      |
+| ------------------ | ------------------------------------------------------------------- | --------------------------------------------- |
+| executablePath     | String. Path to executable. Default 'phpcpd'                        | phpcpd, 'vendor/bin/phpcpd', 'path/to/phpcpd' |
+| paths              | Array. Paths or files against the tool will be executed             | [src], [src, './app/MiFile.php']              |
+| exclude            | Array. Paths or files to exclude.                                   | [vendor], [vendor, './app/MiFile.php']        |
+| otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '--min-lines=5'                               |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                   |
 
 ## 1.9. Security-checker
 
-| Argument       | Description                                                      | Examples                                                         |
-| -------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
-| executablePath | String. Path to executable. Default 'local-php-security-checker' | local-php-security-checker, 'path/to/local-php-security-checker' |
-| otherArguments | String. Flags or arguments that are not covered in GitHooks      | '-format json'                                                   |
+| Argument           | Description                                                         | Examples                                                         |
+| ------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| executablePath     | String. Path to executable. Default 'local-php-security-checker'    | local-php-security-checker, 'path/to/local-php-security-checker' |
+| otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '-format json'                                                   |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                                      |
 
 
 # 2. Create Configuration File

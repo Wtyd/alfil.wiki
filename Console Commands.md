@@ -97,9 +97,10 @@ githooks tool phpstan
 ```
 This way GitHooks prints the command for run the tool under the hood and then runs it:
 <p>
-    <img src="https://i.ibb.co/tXPb9Sn/phpmd.png" alt="Imagen de una herramienta">
+    <img src="https://i.ibb.co/tXPb9Sn/phpmd.png" alt="Imagen de una herramienta" height="225">
 </p>
-Is posible run all the tools setted in githooks.yml at same time:
+
+Is posible run all the tools setted in `githooks.yml` at same time:
 
 ```bash
 githooks tool all
