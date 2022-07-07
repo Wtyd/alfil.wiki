@@ -9,6 +9,7 @@ GitHooks is based on [Laravel Zero Framework](https://laravel-zero.com/docs/intr
   - [`githooks hook:clean [$hook=pre-commit]`](#githooks-hookclean-hookpre-commit)
 - [Tool](#tool)
   - [`githooks tool $tool`](#githooks-tool-tool)
+    - [Options](#options)
 # Conf
 ## `githooks conf:init`
 Creates the configuration file (`githooks.yml`) in the root of the project path. You can move to the *qa* directory. GitHooks will search these two paths for the file githooks.yml.
@@ -106,3 +107,13 @@ Is posible run all the tools setted in `githooks.yml` at same time:
 githooks tool all
 ```
 
+### Options
+This command can be runned with a series of options that are used to override the values in the configuration file. These options are:
+
+```
+--ignoreErrorsOnExit[=IGNOREERRORSONEXIT]  Avoids exit error even if the tool finds some trobule. When tool is 'all' applies for all tools
+--otherArguments[=OTHERARGUMENTS]          Other tool options not supported by GitHooks
+--executablePath[=EXECUTABLEPATH]          Path to executable
+--paths[=PATHS]                            Paths or files against the tool will be executed
+--processes[=PROCESSES]                    Number of parallel processes in which the tools will be executed
+```

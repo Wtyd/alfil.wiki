@@ -28,16 +28,20 @@ This file have 3 diferent parts:
 * The configuration of the tools (the rest of the file). Mandatory for the tools setted in Tools tag.
 
 ## 1.1. Options
-The `Options` tags may not be. So far the only option is `execution`. This flag marks how GitHooks will run:
+The `Options` tags may not be. The `execution` flag marks how GitHooks will run:
 * `full` (the default option): executes always all tools setted against all path setted for each tool.
     For example, you setted phpcs for run in `src` and `app` directories. The commit only contains modified files from `database` directory. Phpcs will check `src` and `app` directories even if no files in these directories have been modified.
 * `fast`: this option runs the tools only against files modified by commit.
-    * This option only affects the following tools: **phpcs**, **phpmd**, **phpstan**, and **parallel-lint**. The rest of the tools will run as the `full` option.
-    * **WARNING!!!** You must set the excludes of the tools either in `githooks.yml` or in the configuration file of each tool since this option overwrites the key `paths` of the tools so that they are executed only against the modified files.
+    * This option only affects the following tools: phpcs, phpmd, phpstan, and parallel-lint. The rest of the tools will run as the full option.
+    * **WARNING!!!** You must set the excludes of the tools either in `githooks.yml` or in the configuration file of eath tool since this
+option overwrites the key `paths` of the tools so that they are executed only against the modified files.
+
+The `processes` tag is used to run multiple tools in multiple processes. It can also be overridden by Cli. The default number of processes is 1.
 
 ```yml
 Options:
     execution: fast
+    processes: 4
 ```
 If `Options` tag not exists `execution` will setted to `full`.
 
