@@ -10,6 +10,8 @@ The configuration file `githooks.yml` must be in root directory or in qa/ direct
 ```
 - [1. Structure](#1-structure)
   - [1.1. Options](#11-options)
+    - [1.1.1. Execution](#111-execution)
+    - [1.1.2. Processes](#112-processes)
   - [1.2. Tools](#12-tools)
   - [1.3. Tools Configuration](#13-tools-configuration)
   - [1.4. Phpstan](#14-phpstan)
@@ -28,7 +30,14 @@ This file have 3 diferent parts:
 * The configuration of the tools (the rest of the file). Mandatory for the tools setted in Tools tag.
 
 ## 1.1. Options
-The `Options` tags may not be. The `execution` flag marks how GitHooks will run:
+The `Options` tags may not be. In that case the default options will be established. 
+```yml
+Options:
+    execution: fast
+    processes: 4
+```
+### 1.1.1. Execution
+The `execution` flag marks how GitHooks will run:
 * `full` (the default option): executes always all tools setted against all path setted for each tool.
     For example, you setted phpcs for run in `src` and `app` directories. The commit only contains modified files from `database` directory. Phpcs will check `src` and `app` directories even if no files in these directories have been modified.
 * `fast`: this option runs the tools only against files modified by commit.
@@ -36,17 +45,11 @@ The `Options` tags may not be. The `execution` flag marks how GitHooks will run:
     * **WARNING!!!** You must set the excludes of the tools either in `githooks.yml` or in the configuration file of eath tool since this
 option overwrites the key `paths` of the tools so that they are executed only against the modified files.
 
+### 1.1.2. Processes
 The `processes` tag is used to run multiple tools in multiple processes. It can also be overridden by Cli. The default number of processes is 1.
 
-```yml
-Options:
-    execution: fast
-    processes: 4
-```
-If `Options` tag not exists `execution` will setted to `full`.
-
 ## 1.2. Tools
-It is an array with the name of the tools that GitHooks will run. See the [README.md](../blob/2.x/README.md#tools).
+It is an array with the name of the tools that GitHooks will run. See the [README.md](../blob/master/README.md#tools).
 
 **Attention:** the order in which the tools are is the order in which they will be executed.
 
@@ -79,7 +82,7 @@ There are no mandatory options for any tool. GitHooks support a subset of all po
 | ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                      |
 | config             | String. Path to configuration file                                  | 'phpstan.neon', 'path/to/phpstan.neon'           |
 | memory-limit       | String. Set the php memory limit while phpstan is running           | '1M', '2000M', '1G'                              |
-| level              | Integer. Default 0, max 8.                                          | 0, 1, 5, 8                                       |
+| level              | Integer. Default 0, max 9.                                          | 0, 1, 5, 8                                       |
 
 ## 1.5. Parallel-lint
 
@@ -128,13 +131,14 @@ phpcs:
     paths: [src, tests]
     ignore: [vendor]
     standard: 'PSR12'
+    error-severity: 5
 
 phpcbf:
     usePhpcsConfiguration: true
-    executablePath: phpcbf
+    error-severity : 1
     paths: [src, tests, app]
 ```
-Phpcbf takes the phpcs configuration but override the variable `paths` and `executablePath`.
+Phpcbf takes the phpcs configuration but override the variables `paths` and `error-severity`.
 
 ## 1.7. Phpmd
 
@@ -168,7 +172,7 @@ Phpcbf takes the phpcs configuration but override the variable `paths` and `exec
 
 # 2. Create Configuration File
 
-Afer first run you must create and set the configuration file. For this you must run the command `githooks conf:init`. It copies a `githooks.yml` file template to the root of the project with all the options commented of each the tool.
+Before first run you must create and set the configuration file. For this you must run the command `githooks conf:init`. It copies a `githooks.yml` file template to the root of the project with all the options commented of each the tool.
 
 Once created we can move it to `qa/githookks.yml` or leave it in the project root.
 

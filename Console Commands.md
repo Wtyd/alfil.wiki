@@ -1,24 +1,28 @@
 GitHooks is based on [Laravel Zero Framework](https://laravel-zero.com/docs/introduction) which is a micro-framework for console applications. So the way to launch commands in GitHooks is like [Laravel's Artisan commands](https://laravel.com/docs/8.x/artisan). You can run `githooks list` to see all available commands.
 
-- [Conf](#conf)
-  - [`githooks conf:init`](#githooks-confinit)
-  - [`githooks conf:check`](#githooks-confcheck)
-- [Hook](#hook)
-  - [`githooks hook [$hook=pre-commit] [$script]`](#githooks-hook-hookpre-commit-script)
-  - [Set Your Own Script](#set-your-own-script)
-  - [`githooks hook:clean [$hook=pre-commit]`](#githooks-hookclean-hookpre-commit)
-- [Tool](#tool)
-  - [`githooks tool $tool`](#githooks-tool-tool)
-    - [Options](#options)
-# Conf
-## `githooks conf:init`
+- [1. Conf](#1-conf)
+  - [1.1. `githooks conf:init`](#11-githooks-confinit)
+  - [1.2. `githooks conf:check`](#12-githooks-confcheck)
+- [2. Hook](#2-hook)
+  - [2.1. `githooks hook [$hook=pre-commit] [$script]`](#21-githooks-hook-hookpre-commit-script)
+  - [2.2. Set Your Own Script](#22-set-your-own-script)
+  - [2.3. `githooks hook:clean [$hook=pre-commit]`](#23-githooks-hookclean-hookpre-commit)
+- [3. Tool](#3-tool)
+  - [3.1. `githooks tool $tool`](#31-githooks-tool-tool)
+    - [3.1.1. Options](#311-options)
+# 1. Conf
+## 1.1. `githooks conf:init`
 Creates the configuration file (`githooks.yml`) in the root of the project path. You can move to the *qa* directory. GitHooks will search these two paths for the file githooks.yml.
 
-## `githooks conf:check`
+## 1.2. `githooks conf:check`
 Check if `githooks.yml` is in root or qa path. Also check the file format. As the tools can have many options, although the command indicates that the format is correct, there may be errors. Despite this, it can help you correct some errors.
 
-# Hook
-## `githooks hook [$hook=pre-commit] [$script]`
+From 2.5.0 or higher, also, shows a summary of options and tools settings:
+
+<img src="https://i.ibb.co/mJcxbzD/Conf-check.png" alt="Conf:check">
+
+# 2. Hook
+## 2.1. `githooks hook [$hook=pre-commit] [$script]`
 Enable the execution of GitHooks in the precommit hook. Basically, copies the `hooks/default.php` script into the `.git/hooks` directory and rename it as `pre-commit`.
 
 The `hook` command has two optional arguments:
@@ -27,7 +31,7 @@ The `hook` command has two optional arguments:
 
 This way you can run any script when any git event occurs.
 
-## Set Your Own Script
+## 2.2. Set Your Own Script
 This command copies the `hooks/default.php`. The content of this file is:
 ```php
 #!/bin/php
@@ -42,7 +46,7 @@ if (!empty($backFiles)) {
 }
 ```
 
-If for example I want to run phpunit after the GitHooks execution I can create MyCustomPrecommit.php:
+If, for example, you wanted to run phpunit after GitHooks you could create `CustomPrecommit.php`:
 ```php
 #!/bin/php
 <?php
@@ -50,23 +54,23 @@ If for example I want to run phpunit after the GitHooks execution I can create M
 $backFiles = shell_exec('git diff --cached --name-only --diff-filter=ACM | grep ".php$\\|^composer.json$\\|^composer.lock$"');
 
 if (!empty($backFiles)) {
-    passthru('php vendor/bin/githooks tool parallel-lint', $gitHookssexit);
+    passthru('php vendor/bin/githooks tool all', $gitHooksExit);
 
-    if (0 !== $gitHookssexit) {
+    if (0 !== $gitHooksExit) {
+        exit(1);
+    }
+
+    passthru('vendor/bin/phpunit tests/Unit/MyClassTest.php ', $phpunitExit);
+
+    if (0 !== $phpunitExit) {
+        echo "\n❌ \e[41m\e[30mSome tests failed\033[0m\n";
         exit(1);
     }
 }
-
-passthru('vendor/bin/phpunit tests/Unit/MyClassTest.php ', $exitPhpunit);
-
-if (0 !== $exitPhpunit) {
-    echo "\n❌ \e[41m\e[30mSome tests failed\033[0m\n";
-    exit(1);
-}
 ```
-Or something like this. Now I set like pre-comit with the command: `githooks hook pre-comit MyCustomPrecommit.php`.
+Or something like this. Now I set like pre-commit with the command: `githooks hook pre-commit MyCustomPrecommit.php`.
 
-To ensure that it is configured automatically, we can configure the command in the `post-update-cmd` and `post-install-cmd` events of the `composer.json` file (`scripts` section):
+To ensure that it is configured automatically, you can configure the command in the `post-update-cmd` and `post-install-cmd` events of the `composer.json` file (`scripts` section):
 
 ```json
 "scripts": {
@@ -81,11 +85,11 @@ To ensure that it is configured automatically, we can configure the command in t
 ```
 
 
-## `githooks hook:clean [$hook=pre-commit]`
+## 2.3. `githooks hook:clean [$hook=pre-commit]`
 Deletes the hook passed as argument (default pre-commit).
 
-# Tool
-## `githooks tool $tool`
+# 3. Tool
+## 3.1. `githooks tool $tool`
 Runs each tool separately in the way it is configured in `githooks.yml`:
 ```bash
 githooks tool security-checker
@@ -107,7 +111,7 @@ Is posible run all the tools setted in `githooks.yml` at same time:
 githooks tool all
 ```
 
-### Options
+### 3.1.1. Options
 This command can be runned with a series of options that are used to override the values in the configuration file. These options are:
 
 ```

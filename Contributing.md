@@ -15,7 +15,7 @@ If you detect an error and want to contribute by fixing it or want to add a new 
 At this moment the php minimum compatibility is with php 7.1. Please, the modified/added code must run in this version.
 
 # 2. Create a Feature Branch
-Create a feature branch to make your changes.
+Create a feature branch from master to make your changes.
 
 # 3. Check Static Code
 ## 3.1. PSR-12 Coding Standard
