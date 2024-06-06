@@ -1,10 +1,19 @@
-## 2.x Documentation (actual)
-1. [Configuration File](2xConfigurationFile)
-2. [Console Commands](2xConsole%20Commands)
+## Documentation
 
-## 3.x Documentation (work in progress)
-1. [Configuration File](3xConfigurationFile.md)
-2. [Console Commands](3xConsoleCommands.md)
+<details>
+  <summary>2.x Documentation (actual)</summary>
+  
+  - [Configuration File](2x-ConfigurationFile)
+  - [Console Commands](2x-ConsoleCommands)
+  - [Contributing](2x-Contributing)
+  
+</details>
 
+<details>
+  <summary>3.x Documentation (work in progress)</summary>
+  
+  - [Configuration File](3x-ConfigurationFile)
+  - [Console Commands](3x-ConsoleCommands)
+</details>
 
-[Contributing](2xContributing)
+[Contributing](Contributing)
