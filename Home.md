@@ -1,7 +1,7 @@
 # Wiki Index
 
 ## 2.x Documentation (actual)
-1. [Configuration File](2.x/ConfigurationFile)
+1. [Configuration File](2.x/ConfigurationFile.md)
 2. [Console Commands](2.x/Console%20Commands)
 3. [Contributing](2.x/Contributing)
 
