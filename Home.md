@@ -9,4 +9,4 @@
 2. [Console Commands](3xConsoleCommands)
 
 
-[Contributing](2xContributing)
+[Contributing](Contributing)
