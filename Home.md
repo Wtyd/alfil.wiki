@@ -5,8 +5,8 @@
 2. [Console Commands](2xConsoleCommands)
 
 ## 3.x Documentation (work in progress)
-1. [Configuration File](3xConfigurationFile.md)
-2. [Console Commands](3xConsoleCommands.md)
+1. [Configuration File](3xConfigurationFile)
+2. [Console Commands](3xConsoleCommands)
 
 
 [Contributing](2xContributing)
