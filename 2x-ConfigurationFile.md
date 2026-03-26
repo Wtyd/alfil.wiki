@@ -20,6 +20,9 @@ The configuration file `githooks.yml` must be in root directory or in qa/ direct
   - [1.7. Phpmd](#17-phpmd)
   - [1.8. Phpcpd](#18-phpcpd)
   - [1.9. Security-checker](#19-security-checker)
+  - [1.10. PHPUnit](#110-phpunit)
+  - [1.11. Psalm](#111-psalm)
+  - [1.12. Script](#112-script)
 - [2. Create Configuration File](#2-create-configuration-file)
 - [3. Check Configuration File](#3-check-configuration-file)
 
@@ -169,6 +172,80 @@ Phpcbf takes the phpcs configuration but override the variables `paths` and `err
 | otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '-format json'                                                   |
 | ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                                      |
 
+## 1.10. PHPUnit
+
+| Argument           | Description                                                         | Examples                                               |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| executablePath     | String. Path to executable. Default 'phpunit'                       | phpunit, 'vendor/bin/phpunit', 'php7.1 vendor/bin/phpunit' |
+| group              | String or Array. Run only tests from the specified group(s)         | 'integration', ['integration', 'unit']                 |
+| exclude-group      | String or Array. Exclude tests from the specified group(s)          | 'slow', ['slow', 'quarantine']                         |
+| filter             | String. Filter which tests to run by regex pattern                  | 'testSomething', 'MyClassTest'                         |
+| configuration      | String. Path to PHPUnit XML configuration file                      | 'phpunit.xml', 'path/to/phpunit.xml'                   |
+| log-junit          | String. Log test execution in JUnit XML format                      | 'junit.xml', 'path/to/junit.xml'                       |
+| otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '--colors=always', '--colors=always --verbose'         |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                            |
+
+Example:
+```php
+'phpunit' => [
+    'executablePath' => 'vendor/bin/phpunit',
+    'group' => 'integration',
+    'exclude-group' => 'slow',
+    'configuration' => 'phpunit.xml',
+    'log-junit' => 'junit.xml',
+    'otherArguments' => '--colors=always',
+],
+```
+
+## 1.11. Psalm
+
+| Argument           | Description                                                         | Examples                                               |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| executablePath     | String. Path to executable. Default 'psalm'                         | psalm, 'vendor/bin/psalm'                              |
+| paths              | Array. Paths or files against the tool will be executed             | ['src'], ['src', 'app']                                |
+| config             | String. Path to Psalm XML configuration file                        | 'psalm.xml', 'qa/psalm.xml'                            |
+| memory-limit       | String. Set the php memory limit while psalm is running             | '512M', '1G'                                           |
+| threads            | Integer. Number of threads for parallel analysis                    | 1, 4, 8                                                |
+| no-diff            | Boolean. Disable diff mode (analyze all files)                      | true, false                                            |
+| output-format      | String. Output format                                               | 'console', 'json', 'xml', 'checkstyle', 'junit'       |
+| plugin             | String. Path to a Psalm plugin                                      | 'path/to/plugin.php'                                   |
+| use-baseline       | String or Boolean. Path to baseline file to ignore known issues     | 'psalm-baseline.xml', false                            |
+| report             | String. Generate a report file (format inferred from extension)     | 'psalm-report.xml', 'report.txt'                       |
+| otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '--no-progress', '--no-progress --show-info=true'      |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                            |
+
+Example:
+```php
+'psalm' => [
+    'executablePath' => 'vendor/bin/psalm',
+    'config' => 'qa/psalm.xml',
+    'memory-limit' => '1G',
+    'threads' => 4,
+    'paths' => ['src', 'app'],
+    'otherArguments' => '--no-progress',
+],
+```
+
+## 1.12. Script
+
+Generic tool type for running any QA tool not natively supported by GitHooks. Unlike other tools, `executablePath` is **required** — there is no default value.
+
+| Argument           | Description                                                         | Examples                                               |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| executablePath     | String. Path to executable. **Required.**                           | 'vendor/bin/php-cs-fixer', 'vendor/bin/infection'      |
+| otherArguments     | String. Flags or arguments to pass to the executable                | 'fix --dry-run', '--min-msi=80 --threads=4'            |
+| ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                            |
+
+Example:
+```php
+'script' => [
+    'executablePath' => 'vendor/bin/php-cs-fixer',
+    'otherArguments' => 'fix --dry-run --config=.php-cs-fixer.php',
+    'ignoreErrorsOnExit' => false,
+],
+```
+
+The output will display the `executablePath` value as the tool name (e.g. `vendor/bin/php-cs-fixer - OK`).
 
 # 2. Create Configuration File
 

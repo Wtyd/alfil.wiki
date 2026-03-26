@@ -99,6 +99,9 @@ githooks tool phpcs
 githooks tool phpcbf
 githooks tool phpmd
 githooks tool phpstan
+githooks tool phpunit
+githooks tool psalm
+githooks tool script
 ```
 This way GitHooks prints the command for run the tool under the hood and then runs it:
 <p>
