@@ -166,6 +166,7 @@ There are no mandatory options for any tool. GitHooks support a subset of all po
 | otherArguments     | String. Flags or arguments that are not covered in GitHooks         | '--colors'                                                         |
 | ignoreErrorsOnExit | Boolean. Avoids error when the tool found trouble. Default `false`. | true, false                                                        |
 | exclude            | Array. Paths or files to exclude.                                   | [vendor], [vendor, './app/MiFile.php']                             |
+| jobs               | Integer. Number of parallel jobs (`-j` flag).                       | 10                                                                 |
 | failFast           | Boolean. Stop remaining tools on failure. Default `false`.          | true, false                                                        |
 
 ## 1.6. Phpcs and Phpcbf
