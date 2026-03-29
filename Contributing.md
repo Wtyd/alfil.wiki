@@ -22,7 +22,7 @@ Create a feature branch from master to make your changes.
 GitHooks follow [PSR12](https://www.php-fig.org/psr/psr-12/) guidelines. This standad is implemented by Php Code Sniffer (which is a dev dependency) and the complete ruleset is `qa/psr12-ruleset.xml`.
 For check if your changes are folling too PSR12, you can to launch GitHooks in this way:
 ```bash
-php githooks tool:phpcs
+githooks tool phpcs
 ```
 This fixes all autofixable errors and show you the non fixable.
 
@@ -31,19 +31,19 @@ In the same way of Phpcs, GitHooks applies some rules from Phpmd (`phpmd-ruleset
 
 Only the `src` code will be checked with Phpmd:
 ```bash
-php githooks tool:phpmd
+githooks tool phpmd
 ```
 
 ## 3.3. Php Stan
 GitHooks pass 8 levels from phpstan. To check the code you can execute:
 ```bash
-php githooks tool:phpstan
+githooks tool phpstan
 ```
 
 ## 3.4. Launch All Code Analyzers
 You can launch all code analyzers (`phpcs`, `phpmd`, `phpstan`) with the project configuration just with one command:
 ```bash
-php githooks tool all
+githooks tool all
 ```
 
 # 4. Add tests
