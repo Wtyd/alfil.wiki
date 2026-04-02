@@ -4,7 +4,7 @@
 - [3. Flows](#3-flows)
 - [4. Hooks](#4-hooks)
 - [5. Jobs](#5-jobs)
-  - [5.1. Quickly Guide](#51-quickly-guide)
+  - [5.1. Quick Guide](#51-quick-guide)
   - [5.2. The Custom Type](#52-the-custom-type)
 - [6. Check Configuration File](#6-check-configuration-file)
 - [7. Keyword Reference](#7-keyword-reference)
@@ -15,342 +15,378 @@
     - [7.1.4. Types Phpcs and Phpcbf](#714-types-phpcs-and-phpcbf)
     - [7.1.5. Type Phpmd](#715-type-phpmd)
     - [7.1.6. Type Phpcpd](#716-type-phpcpd)
-    - [7.1.7. Type Security-checker](#717-type-security-checker)
+    - [7.1.7. Type Phpunit](#717-type-phpunit)
+    - [7.1.8. Type Psalm](#718-type-psalm)
   - [7.2. Flows](#72-flows)
-    - [7.2.1. Execution](#721-execution)
-    - [7.2.2. Fail-fast and IgnoreErrorsOnExit](#722-fail-fast-and-ignoreerrorsonexit)
+    - [7.2.1. Fail-fast and IgnoreErrorsOnExit](#721-fail-fast-and-ignoreerrorsonexit)
 
 # 1. Create Configuration File
 
-Before first run you must create and set the configuration file. For this you must run the command `githooks conf:init`. It copies a `githooks.yml` file with some examples.
+Before first run you must create and set the configuration file. Run the command `githooks conf:init` to generate a `githooks.php` file with examples.
 
-The configuration file `githooks.yml` must be in root directory or in `qa/` directory
+The configuration file must be in the root directory or in the `qa/` directory:
 
-```bash
+```
 ./
   qa/
-    githooks.yml # here
+    githooks.php  # here
   src/
   vendor/
-  githooks.yml # or here (default)
+  githooks.php    # or here (default)
 ```
 
-Once created you can move it to `qa/githookks.yml` or leave it in the project's root.
+PHP is the primary format. YAML (`githooks.yml`) is still supported but **deprecated since v3.0** and will be removed in v4.0.
+
 # 2. Structure
-This file have 3 diferent parts:
-* **Flows**: a flow is a group of jobs that run together.
-* **Hooks**: set which flow or job runs on which git hook.
-* **Jobs**: a single task.
+
+The configuration file has 3 sections:
+* **Flows**: a flow is a group of jobs that run together with shared options.
+* **Hooks**: maps git events to flows and/or jobs.
+* **Jobs**: each job is a single QA task with its own configuration.
+
+```php
+<?php
+return [
+    'hooks' => [
+        'pre-commit' => ['lint', 'test'],
+    ],
+
+    'flows' => [
+        'options' => ['fail-fast' => false, 'processes' => 2],
+        'lint'    => ['jobs' => ['phpcs_src', 'phpmd_src']],
+        'test'    => ['jobs' => ['phpunit_all']],
+    ],
+
+    'jobs' => [
+        'phpcs_src' => [
+            'type'     => 'phpcs',
+            'paths'    => ['src'],
+            'standard' => 'PSR12',
+        ],
+        'phpmd_src' => [
+            'type'  => 'phpmd',
+            'paths' => ['src'],
+            'rules' => 'cleancode,codesize,naming',
+        ],
+        'phpunit_all' => [
+            'type'   => 'phpunit',
+            'config' => 'phpunit.xml',
+        ],
+    ],
+];
+```
 
 # 3. Flows
+
 A flow is a group of jobs that will be executed with a certain configuration.
 
-```yaml
-flows:
-    myPrecommit:
-        options:
-            fail-fast: true
-        jobs:
-        - phpcbf_src
-        - phpcs_src
-        - phpmd_app
-        - phpmd_src
+```php
+'flows' => [
+    'myPrecommit' => [
+        'options' => ['fail-fast' => true],
+        'jobs'    => ['phpcbf_src', 'phpcs_src', 'phpmd_src'],
+    ],
+],
 ```
-The jobs will be executed one by one and in order. Also, a flow has `options`. This `options` are stablished locally or globally for all flows. Local configuration override global configuration:
 
-```yaml
-flows:
-    options:
-      fail-fast: false
-      processes: 2
+Jobs are executed one by one and in order. A flow has `options` that can be set globally (for all flows) or locally (per flow). Local options override global options:
 
-    myPrecommit:
-        options:
-            fail-fast: true
-        jobs:
-        - phpcbf_src
-        - phpcs_src
-        - phpmd_app
-        - phpmd_src
+```php
+'flows' => [
+    'options' => [
+        'fail-fast' => false,
+        'processes' => 2,
+    ],
 
-    myPrepush:
-        jobs:
-        - otherJob
+    'myPrecommit' => [
+        'options' => ['fail-fast' => true],  // overrides global fail-fast
+        'jobs'    => ['phpcbf_src', 'phpcs_src', 'phpmd_src'],
+    ],
+
+    'myPrepush' => [
+        // inherits global options: fail-fast=false, processes=2
+        'jobs' => ['phpstan_src', 'phpunit_all'],
+    ],
+],
 ```
-Internally is like this:
-```yaml
-flows:
-    myPrecommit:
-        options:
-            processes: 2
-            fail-fast: true # override global option fail-fast 
-        jobs:
-        - phpcbf_src
-        - phpcs_src
-        - phpmd_app
-        - phpmd_src
 
-    myPrepush:
-        options:
-          processes: 2  # gets options from global configuration
-          fail-fast: false
-        jobs:
-        - otherJob
-
-```
-In this case `myPrecommit` override `fail-fast` option but not `processes`.
+In this case `myPrecommit` overrides `fail-fast` but inherits `processes` from global options.
 
 # 4. Hooks
- In this section you tell the tool which flow we will execute when a Git event occurs. The supported events are [Client-Side Hooks](https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks)
 
-```yaml
-hooks:
-    pre-commit: myPrecommitFlow
-    pre-push: myPrepushFlow
-```
-You can also run a custom script:
-```yaml
-hooks:
-    pre-commit: myCustomScript.php
-```
-<!-- TODO enlazar con el command hooks -->
-See the commands section for more details.
+In this section you map git events to flows and/or jobs. Supported events are all [Client-Side Hooks](https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks) (e.g. `pre-commit`, `pre-push`, `commit-msg`, etc.).
 
-When you run the `hooks` command it will set the hooks, ie which flow or script should be executed for each git event.
+```php
+'hooks' => [
+    'pre-commit' => ['lint'],
+    'pre-push'   => ['lint', 'test'],
+],
+```
+
+Each hook references one or more flows (or jobs) by name. They are executed in order.
+
+When you run `githooks hook`, GitHooks:
+1. Creates a universal script in `.githooks/<event>` for each configured event.
+2. Runs `git config core.hooksPath .githooks` so git uses these scripts.
+
+The generated scripts are identical — each one calls `githooks hook run <event>` which resolves the event to its flows/jobs and executes them.
+
+**Advantages over v2.x:**
+- `.githooks/` directory is versionable (committable to git).
+- No manual regeneration needed after config changes — the scripts are universal.
+- Supports all git hook events, not just `pre-commit`.
+
+See the [Console Commands](3x-ConsoleCommands) page for details.
 
 # 5. Jobs
-Los jobs describen una tarea concreta.
-```yaml
-phpmdSrc: # Los nombres de los jobs en snake_case, camelCase, StudlyCase..
-    type: phpmd
-    executablePath: vendor/bin/phpmd
-    paths: ['./src/']
-    rules: './qa/phpmd-ruleset.xml'  # predefined rules cleancode,codesize,controversial,design,naming,unusedcode
-    exclude: [vendor] 
+
+A job describes a single QA task.
+
+```php
+'phpmd_src' => [
+    'type'           => 'phpmd',
+    'executablePath' => 'vendor/bin/phpmd',
+    'paths'          => ['src'],
+    'rules'          => './qa/phpmd-ruleset.xml',
+    'exclude'        => ['vendor'],
+],
 ```
-Jobs must have a type. The allowed types are the supported tools (`phpmd`, `phpcs`, `phpcbf`, `phpcpd`, `parallel-lint`, `phpstan` and `security-checker`) or `custom` (to customize a script). Depending on the type, it will support some keys or others. See the [Keyword Reference](#7-keyword-reference).
 
-## 5.1. Quickly Guide
-Some options are common to all tools while others are specific to each tool. The common options are:
+Every job must have a `type`. The supported types are: `phpstan`, `phpcs`, `phpcbf`, `phpmd`, `phpcpd`, `parallel-lint`, `phpunit`, `psalm`, and `custom`. Depending on the type, the job accepts different keywords (see [Keyword Reference](#7-keyword-reference)).
 
-* **executablePath**: path to binary of the tool. If not exists, GitHooks will interpret that the binary is in the global path. <!-- TODO verificar lo del global path -->
-* **otherArguments**: flags or arguments that are not covered in GitHooks. GitHooks supports a few arguments but obviously, every tool has many and it is not possible to support all of them.
-* **paths**: the array of directories or files againts the tool will be runned. `security-checker` is the only tool that does not have this option.
+## 5.1. Quick Guide
 
-Other options are specific to each tool. For example, for set a job type `phpcs` or `phpcbf`:
-```yaml
-codeLinter:
-    type: phpcs
-    executablePath: phpcs
-    paths: [src, tests]
-    ignore: [vendor]
-    standard: 'PSR12'
-    otherArguments: '--report=summary --parallel=2'
+Some options are common to all types while others are specific to each tool:
+
+* **`type`** (mandatory): determines the job's tool and accepted keywords.
+* **`executablePath`**: path to the tool binary. If omitted, GitHooks uses the tool name from the global PATH.
+* **`otherArguments`**: extra CLI flags not natively supported by GitHooks.
+* **`paths`**: directories or files the tool runs against.
+* **`ignoreErrorsOnExit`**: the job returns exit code 0 even if it detects problems.
+* **`failFast`**: if this job fails, skip all remaining jobs in the flow.
+
+Example:
+```php
+'codeLinter' => [
+    'type'           => 'phpcs',
+    'executablePath' => 'phpcs',
+    'paths'          => ['src', 'tests'],
+    'ignore'         => ['vendor'],
+    'standard'       => 'PSR12',
+    'otherArguments' => '--report=summary --parallel=2',
+],
 ```
 
 ## 5.2. The Custom Type
 
-This type of job is special. It makes GitHooks adaptable to any kind of circumstance:
-* Allows running tools not supported by GitHooks.
-* Allows you to run any script in bash, javascript or any language.
+The `custom` type makes GitHooks adaptable to any scenario:
+* Run tools not natively supported by GitHooks.
+* Run scripts in any language (bash, javascript, python, etc.).
+* Replace removed tools (e.g. `composer audit` replaces `security-checker`).
 
-This way you can customize your hooks to the level you want and allows GitHooks to be the only tool needed to execute hooks in hybrid projects (php/javascript, for example).
+```php
+'backend_tests' => [
+    'type'   => 'custom',
+    'script' => 'vendor/bin/phpunit --colors true --exclude-group quarantine',
+],
 
-```yaml
-backend_tests:
-    type: custom
-    script: 'vendor/bin/phpunit --colors true --exclude-group quarantine'
+'lint_frontend' => [
+    'type'   => 'custom',
+    'script' => 'npx eslint src/',
+],
 
-lintFrontEnd:
-    type: custom
-    script: node pretier --
+'composer_audit' => [
+    'type'   => 'custom',
+    'script' => 'composer audit',
+],
 ```
-The custom type has just two keys:
-* **script**. It is the command you want to execute.
-* **ignoreErrorsOnExit**. Avoids error when the job found trouble.
+
+The custom type accepts these keys:
+* **`script`** (mandatory): the command to execute.
+* **`ignoreErrorsOnExit`**: avoids error when the job finds trouble.
+* **`failFast`**: stop remaining jobs if this one fails.
+
+### Fast mode and `$GITHOOKS_STAGED_FILES`
+
+When running in fast mode (`--fast` flag, or automatically during `pre-commit` hooks), GitHooks exposes the `$GITHOOKS_STAGED_FILES` environment variable to custom job scripts. It contains the list of staged files separated by newlines.
+
+This allows custom jobs to only analyze files that are about to be committed:
+
+```php
+'eslint_staged' => [
+    'type'   => 'custom',
+    'script' => 'echo "$GITHOOKS_STAGED_FILES" | xargs npx eslint',
+],
+```
 
 # 6. Check Configuration File
-To make sure that when you finish configuring the `githooks.yml`, all the options are valid, you can run `githhooks conf:check` command:
-<!-- TODO imagen con warnings -->
-<p>
-    <img src="https://i.ibb.co/mJcxbzD/Conf-check.png" alt="Conf:check">
-</p>
 
-GitHooks will be able to run as long as it doesn't have any errors. Warnings allow GitHooks to run but all configured tools may not run or some may work unexpectedly.
+To validate your configuration file, run `githooks conf:check`:
+
+```bash
+githooks conf:check
+```
+
+GitHooks will report errors and warnings. It can run as long as there are no errors. Warnings indicate that some jobs may not work as expected.
 
 # 7. Keyword Reference
-Below is a complete guide to all the options. The keys `jobs`, `hooks` and `flows` are supported in the file root. The order is indistinct but they cannot be more than once.
-## 7.1. Jobs
-The keys that each job admits depend on the `type` of job in question. The only mandatory key for this is just `type`; the rest may not exist.
 
-**Important**: the lack of any key can cause the job to fail. For example, running a job of `type: phpcs` without the `standard` key. The standard might be set in the tool's configuration file or it might not. If there is no `standard`, an error will be obtained from the tool.
+Below is a complete guide to all options. The top-level keys `jobs`, `hooks`, and `flows` are supported. The order is indifferent but each can only appear once.
+
+## 7.1. Jobs
+
+The accepted keywords depend on the job's `type`. The only mandatory key is `type`; all others are optional.
+
+**Important**: missing keys can cause the job to fail at runtime. For example, a `type: phpcs` job without `standard` may fail if no standard is configured in the tool's own config file.
 
 ### 7.1.1. Common Keywords
-Las siguientes keys son comunes a casi todos los tipos de job.
 
-| Keyword              | Description                                                                                            | Examples                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `type`               | String. The type depends on whether the job has some keys or others. **Mandatory**                     | `phpcs`, `phpcbf`, `phpmd`,`parallel-lint`, <br> `phpcpd`, `security-checker`, `custom` |
-| `executablePath`     | String. Path to executable. For non-`custom` types, the global path is searched if it is not informed. | phpcpd, 'vendor/bin/phpcs', 'path/to/phpmd'                                             |
-| `paths`              | Array. Paths or files against the tool will be executed.                                               | [src], [src, './app/MiFile.php']                                                        |
-| `otherArguments`     | String. Flags or arguments that are not covered in GitHooks.                                           | '--min-lines=5'                                                                         |
-| `ignoreErrorsOnExit` | Boolean. The job ends with exit code 0 even if some problem is detected. Default `false`.              | `true`, `false`                                                                         |
+The following keys are common to most job types (except `custom`).
 
-A continuación se describen las posibles keys por cada tipo de job.
+| Keyword              | Description                                                                                | Examples                                       |
+| -------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `type`               | String. Determines accepted keywords. **Mandatory**.                                       | `phpcs`, `phpcbf`, `phpmd`, `phpunit`, `custom`|
+| `executablePath`     | String. Path to executable. Defaults to tool name in PATH.                                 | `phpcpd`, `vendor/bin/phpcs`, `tools/phpmd`    |
+| `paths`              | Array. Directories or files to analyze.                                                    | `['src']`, `['src', 'app/MyFile.php']`         |
+| `otherArguments`     | String. Extra CLI flags not natively supported.                                            | `'--min-lines=5'`                              |
+| `ignoreErrorsOnExit` | Boolean. Job returns exit 0 even with problems. Default `false`.                           | `true`, `false`                                |
+| `failFast`           | Boolean. Stop remaining jobs if this one fails. Default `false`.                           | `true`, `false`                                |
 
 ### 7.1.2. Type Phpstan
 
-| Argument             | Description                                                                               | Examples                                         |
-| -------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `executablePath`     | String. Path to executable. Default `phpstan`                                             | phpstan, 'vendor/bin/phpstan', 'path/to/phpstan' |
-| `paths`              | Array. Paths or files against the tool will be executed                                   | ['./src'], ['./src', './app/MiFile.php']         |
-| `otherArguments`     | String. Flags or arguments that are not covered in GitHooks                               | '--no-progress', '--no-progress --ansi'          |
-| `ignoreErrorsOnExit` | Boolean. The job ends with exit code 0 even if some problem is detected. Default `false`. | true, false                                      |
-| `config`             | String. Path to configuration file                                                        | 'phpstan.neon', 'path/to/phpstan.neon'           |
-| `memory-limit`       | String. Set the php memory limit while phpstan is running                                 | '1M', '2000M', '1G'                              |
-| `level`              | Integer. Default 0, max 9 (It depends on the version of phpstan).                         | 0, 1, 5, 8                                       |
-
+| Keyword              | Description                                                    | Examples                                |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| `config`             | String. Path to configuration file.                            | `'phpstan.neon'`, `'qa/phpstan.neon'`   |
+| `level`              | Integer. Analysis level 0-10. Default 0.                       | `0`, `5`, `8`, `9`                      |
+| `memory-limit`       | String. PHP memory limit for the analysis.                     | `'1G'`, `'512M'`                        |
+| `error-format`       | String. Output format.                                         | `'table'`, `'json'`, `'github'`         |
+| `no-progress`        | Boolean. Suppress progress output.                             | `true`, `false`                         |
+| `clear-result-cache` | Boolean. Clear result cache before analysis.                   | `true`, `false`                         |
+| `paths`              | Array. Directories to analyze.                                 | `['src']`, `['src', 'app']`             |
 
 ### 7.1.3. Type Parallel-lint
 
-| Argument             | Description                                                                               | Examples                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `executablePath`     | String. Path to executable. Default 'parallel-lint'.                                      | parallel-lint, 'vendor/bin/parallel-lint', 'path/to/parallel-lint' |
-| `paths`              | Array. Paths or files against the tool will be executed.                                  | [src], [src, './app/MiFile.php']                                   |
-| `otherArguments`     | String. Flags or arguments that are not covered in GitHooks.                              | '--colors'                                                         |
-| `ignoreErrorsOnExit` | Boolean. The job ends with exit code 0 even if some problem is detected. Default `false`. | true, false                                                        |
-| `exclude`            | Array. Paths or files to exclude.                                                         | [vendor], [vendor, './app/MiFile.php']                             |
+| Keyword              | Description                                                    | Examples                                |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| `paths`              | Array. Directories to check.                                   | `['./']`, `['src', 'app']`              |
+| `exclude`            | Array. Paths to exclude.                                       | `['vendor']`, `['vendor', 'tools']`     |
+| `jobs`               | Integer. Number of parallel jobs (`-j` flag).                  | `4`, `10`                               |
 
 ### 7.1.4. Types Phpcs and Phpcbf
 
-| Argument                | Description                                                                               | Examples                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `executablePath`        | String. Path to executable. Default `phpcs` or `phpcbf`.                                  | phpcs, 'vendor/bin/phpcbf', 'path/to/phpcs'         |
-| `paths`                 | Array. Paths or files against the tool will be executed.                                  | [src], [src, './app/MiFile.php']                    |
-| `otherArguments`        | String. Flags or arguments that are not covered in GitHooks.                              | '--report=summary', '--report=summary --parallel=2' |
-| `ignoreErrorsOnExit`    | Boolean. The job ends with exit code 0 even if some problem is detected. Default `false`. | `true`, `false`                                     |
-| `standard`              | String. Rules or configuration file with the rules.                                       | 'PSR12', 'Squizs', 'Generic', 'PEAR', 'myrules.xml' |
-| `ignore`                | Array. Paths or files to exclude.                                                         | [vendor], [vendor, './app/MiFile.php']              |
-| `error-severity`        | Integer. Level of error to detect.                                                        | `1`, `5`                                            |
-| `warning-severity`      | Integer. Level of warning to detect.                                                      | `5`, `7`, `9`                                       |
-| `usePhpcsConfiguration` | Boolean. Grabs the *phpcs* setting. Default `false`. **Only for phpcbf**                  | `true`, `false`                                     |
+Both types share the same keywords. `phpcbf` inherits the `ARGUMENT_MAP` from `phpcs`.
 
-The `usePhpcsConfiguration` option is used to simplify the configuration of `phpcbf` as it will normally use the same options as phpcs. Examples:
+| Keyword              | Description                                                    | Examples                                |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| `standard`           | String. Ruleset or configuration file.                         | `'PSR12'`, `'Squiz'`, `'myrules.xml'`  |
+| `ignore`             | Array. Paths to exclude (comma-separated internally).          | `['vendor']`, `['vendor', 'tools']`     |
+| `error-severity`     | Integer. Error severity level to report.                       | `1`, `5`                                |
+| `warning-severity`   | Integer. Warning severity level to report.                     | `5`, `7`                                |
+| `cache`              | Boolean. Enable result caching.                                | `true`, `false`                         |
+| `no-cache`           | Boolean. Disable caching (overrides `cache`).                  | `true`, `false`                         |
+| `report`             | String. Report format.                                         | `'summary'`, `'json'`, `'checkstyle'`   |
+| `parallel`           | Integer. Number of parallel processes.                         | `2`, `4`                                |
+| `paths`              | Array. Directories to check.                                   | `['src']`, `['src', 'tests']`           |
 
-```yml
-jobs:
-    phpcs_job:
-        type: phpcs
-        executablePath: vendor/bin/phpcs
-        paths: [src, tests]
-        ignore: [vendor]
-        standard: 'PSR12'
+> **Note**: The v2.x `usePhpcsConfiguration` option is no longer supported. Configure `phpcbf` jobs with their own explicit keywords.
 
-    phpcbf_job:
-        type: phpcbf
-        usePhpcsConfiguration: true
-```
-Phpcbf is setted exactly like phpcs. The `executablePath` for phpcbf will be `vendor/bin/phpcbf`. `usePhpcsConfiguration` replace `phpcs` for `phpcbf` in the `executablePath` option.
+#### Phpcbf Auto-Staging
 
-
-```yml
-jobs:
-    phpcs_job:
-        type: phpcs
-        executablePath: vendor/bin/phpcs
-        paths: [src, tests]
-        ignore: [vendor]
-        standard: 'PSR12'
-        error-severity: 5
-
-    phpcbf_job:
-        type: phpcbf
-        usePhpcsConfiguration: true
-        error-severity : 1
-        paths: [src, tests, app]
-```
-Phpcbf takes the phpcs configuration but override the variables `paths` and `error-severity`.
+When phpcbf fixes files during a `pre-commit` hook run (exit code 1 = fixes applied), GitHooks automatically re-stages the fixed files. This ensures that the commit includes the corrected code, not the pre-fix version. Deleted files are excluded from re-staging. No configuration is needed — this is automatic behavior.
 
 ### 7.1.5. Type Phpmd
 
-| Argument             | Description                                                                               | Examples                                          |
-| -------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `executablePath`     | String. Path to executable. Default `phpmd`.                                              | phpmd, 'vendor/bin/phpmd', 'path/to/phpmd'        |
-| `paths`              | Array. Paths or files against the tool will be executed.                                  | ['./src'], ['./src', './app/MiFile.php']          |
-| `otherArguments`     | String. Flags or arguments that are not covered in GitHooks.                              | '--strict'                                        |
-| `ignoreErrorsOnExit` | Boolean. The job ends with exit code 0 even if some problem is detected. Default `false`. | true, false                                       |
-| `rules`              | String. Rules or configuration file with the rules.                                       | 'controversial,codesize', 'naming', 'myrules.xml' |
-| `exclude`            | Array. Paths or files to exclude.                                                         | ['./vendor'], ['./vendor', './app/MiFile.php']    |
+| Keyword              | Description                                                    | Examples                                     |
+| -------------------- | -------------------------------------------------------------- | -------------------------------------------- |
+| `paths`              | Array. Directories to analyze.                                 | `['src']`, `['src', 'app']`                  |
+| `rules`              | String. Rulesets or configuration file.                        | `'cleancode,codesize'`, `'myrules.xml'`      |
+| `exclude`            | Array. Paths to exclude.                                       | `['vendor']`, `['vendor', 'tests']`          |
+| `cache`              | Boolean. Enable caching (PHPMD 2.13.0+).                       | `true`, `false`                              |
+| `cache-file`         | String. Custom cache file path.                                | `'.phpmd.cache'`                             |
+| `cache-strategy`     | String. Cache strategy.                                        | `'content'`, `'timestamp'`                   |
+| `suffixes`           | String. File suffixes to check.                                | `'php'`, `'php,inc'`                         |
+| `baseline-file`      | String. Baseline file to ignore known violations.              | `'phpmd-baseline.xml'`                       |
 
 ### 7.1.6. Type Phpcpd
 
-| Argument             | Description                                                                               | Examples                                      |
-| -------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `executablePath`     | String. Path to executable. Default `phpcpd`.                                             | phpcpd, 'vendor/bin/phpcpd', 'path/to/phpcpd' |
-| `paths`              | Array. Paths or files against the tool will be executed.                                  | [src], [src, './app/MiFile.php']              |
-| `exclude`            | Array. Paths or files to exclude.                                                         | [vendor], [vendor, './app/MiFile.php']        |
-| `otherArguments`     | String. Flags or arguments that are not covered in GitHooks                               | '--min-lines=5'                               |
-| `ignoreErrorsOnExit` | Boolean. The job ends with exit code 0 even if some problem is detected. Default `false`. | true, false                                   |
+| Keyword              | Description                                                    | Examples                                |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| `paths`              | Array. Directories to check.                                   | `['src']`, `['./']`                     |
+| `exclude`            | Array. Paths to exclude.                                       | `['vendor']`, `['vendor', 'tests']`     |
+| `min-lines`          | Integer. Minimum identical lines to detect.                    | `5`, `10`                               |
+| `min-tokens`         | Integer. Minimum identical tokens to detect.                   | `70`, `100`                             |
 
-### 7.1.7. Type Security-checker
+### 7.1.7. Type Phpunit
 
-| Argument             | Description                                                                               | Examples                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `executablePath`     | String. Path to executable. Default `local-php-security-checker`.                         | `local-php-security-checker`, 'path/to/local-php-security-checker' |
-| `otherArguments`     | String. Flags or arguments that are not covered in GitHooks.                              | '-format json'                                                     |
-| `ignoreErrorsOnExit` | Boolean. The job ends with exit code 0 even if some problem is detected. Default `false`. | `true`, `false`                                                    |
+| Keyword              | Description                                                    | Examples                                |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| `config`             | String. Path to PHPUnit XML configuration file.                | `'phpunit.xml'`, `'tests/phpunit.xml'`  |
+| `configuration`      | String. Alias for `config`.                                    | `'phpunit.xml'`                         |
+| `group`              | String. Run only tests from specified group(s).                | `'integration'`, `'unit,fast'`          |
+| `exclude-group`      | String. Exclude tests from specified group(s).                 | `'slow'`, `'quarantine'`                |
+| `filter`             | String. Filter which tests to run by regex pattern.            | `'testSomething'`, `'MyClass'`          |
+| `log-junit`          | String. Log test execution in JUnit XML format.                | `'junit.xml'`                           |
+
+### 7.1.8. Type Psalm
+
+| Keyword              | Description                                                    | Examples                                |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------- |
+| `config`             | String. Path to Psalm XML configuration file.                  | `'psalm.xml'`, `'qa/psalm.xml'`         |
+| `memory-limit`       | String. PHP memory limit.                                      | `'1G'`, `'512M'`                        |
+| `threads`            | Integer. Number of threads for parallel analysis.              | `1`, `4`, `8`                           |
+| `output-format`      | String. Output format.                                         | `'console'`, `'json'`, `'checkstyle'`   |
+| `plugin`             | String. Path to a Psalm plugin.                                | `'path/to/plugin.php'`                  |
+| `use-baseline`       | String. Baseline file to ignore known issues.                  | `'psalm-baseline.xml'`                  |
+| `report`             | String. Generate a report file (format inferred from extension)| `'psalm-report.xml'`                    |
+| `no-diff`            | Boolean. Disable diff mode (analyze all files).                | `true`, `false`                         |
+| `paths`              | Array. Directories to analyze.                                 | `['src']`, `['src', 'app']`             |
 
 ## 7.2. Flows
-A flow is a group of jobs that run together. A job can be executed in more than one flow.
 
-| Argument  | Description                                                                                                 | Examples       |
-| --------- | ----------------------------------------------------------------------------------------------------------- | -------------- |
-| `options` | Array. Flow execution options. Possible values: `execution`, `processes`, `fail-fast`, `ignoreErrorsOnExit` | `full`, `fast` |
-| `jobs`    | Array. Name of jobs setted for the flow.                                                                    | Configured jobs              |
+A flow is a group of jobs that run together. A job can appear in multiple flows.
 
-| Argument             | Description                                                                                     | Examples         |
+| Keyword   | Description                                                                         | Examples            |
+| --------- | ----------------------------------------------------------------------------------- | ------------------- |
+| `options`  | Array. Execution options for the flow.                                              | See below           |
+| `jobs`     | Array. Names of jobs to execute.                                                    | `['phpcs_src', 'phpunit_all']` |
+
+**Flow options:**
+
+| Keyword              | Description                                                                                     | Examples         |
 | -------------------- | ----------------------------------------------------------------------------------------------- | ---------------- |
-| `execution`          | String. Mode in which GitHooks are executed. Default `full`.                                    | `full`, `fast`   |
-| `processes`          | Integer. Execute the jobs of the flow in multiple processes. Default `1`                        | `1`, `2`, `3`... |
-| `fail-fast`          | Boolean. The flow ends with an error when a job fails. Default `false`. | `true`, `false`  |
-| `ignoreErrorsOnExit` | Boolean. The flow ends with exit code 0 even if any job encounters a problem. <br> (Applies `ignoreErrorsOnExit` to all jobs). Default `false`.      | `true`, `false`      |
+| `processes`          | Integer. Total CPU cores budget for parallel execution. Default `1`.                            | `1`, `2`, `4`    |
+| `fail-fast`          | Boolean. Stop the flow when a job fails. Default `false`.                                       | `true`, `false`  |
+| `ignoreErrorsOnExit` | Boolean. Flow returns exit 0 even if any job has errors. Overrides job-level setting. Default `false`. | `true`, `false` |
 
-### 7.2.1. Execution
-The `execution` flag marks how GitHooks will run:
-* `full` (the default option): executes always all jobs setted against all path setted for each tool.
-    For example, you setted a **phpcs** job for run in `src` and `app` directories. The commit only contains modified files from `database` directory. Phpcs will check `src` and `app` directories even if no files in these directories have been modified.
-* `fast`: this option runs the jobs only against files modified by commit.
-    * This mode only affects the following type of jobs: `phpcs`, `phpmd`, `phpstan`, and `parallel-lint`. All other types of jobs will run as the `full` option.
-    * **WARNING!!!** You must set the excludes/ignores of the tools either in `githooks.yml` or in the configuration file of eath tool since this option overwrites the key `paths` of the tools so that they are executed only against the modified files.
+#### Thread budget
 
-### 7.2.2. Fail-fast and IgnoreErrorsOnExit
-Be ware that the `fail-fast` option is not compatible with the `ignoreErrorsOnExit` option. If you set `fail-fast` to `true` and `ignoreErrorsOnExit` to `true` the `ignoreErrorsOnExit` will be ignored. However, it is compatible with `ignoreErrorsOnExit` option in jobs level. In this case, the job setted with `ignoreErrorsOnExit` to `true` will not end the flow even if it fails.
+The `processes` option controls the **total CPU cores** available, not just the number of parallel jobs. When `processes > 1`, GitHooks distributes threads across jobs respecting each tool's capabilities:
 
-Besides, the `ignoreErrorsOnExit` on the flow section will override the `ignoreErrorsOnExit` for all the jobs of this flow.
+- **phpcs/phpcbf**: `--parallel` flag adjusted
+- **parallel-lint**: `-j` flag adjusted
+- **psalm**: `--threads` flag adjusted
+- **phpstan**: worker count detected from `.neon` config (not adjustable at runtime)
 
-```yaml
-flows:
-    myFirstFlow:
-        options:
-            execution: full
-            ignoreErrorsOnExit: true
-        jobs: [first_job, second_job]
+For example, with `processes: 4` and two threadable jobs, each gets ~2 threads. Use `githooks flow <name> --monitor` to see the peak thread usage after execution.
 
-    mySecondFlow:
-        options:
-            processes: 2
-            fail-fast: true
-        jobs: 
-            - first_job
-            - third_job
+### 7.2.1. Fail-fast and IgnoreErrorsOnExit
 
-jobs:
-    first_job:
-        type: # ...
+`fail-fast` and `ignoreErrorsOnExit` are not compatible at flow level. If both are `true`, `ignoreErrorsOnExit` is ignored.
 
-    second_job:
-        type: # ...
+However, `fail-fast` is compatible with `ignoreErrorsOnExit` at **job** level. A job with `ignoreErrorsOnExit: true` will not trigger the flow's fail-fast, even if it detects problems.
 
-    third_job:
-        type: # ...
+The `ignoreErrorsOnExit` at flow level overrides the same option for all jobs in that flow.
+
+```php
+'flows' => [
+    'myFirstFlow' => [
+        'options' => ['ignoreErrorsOnExit' => true],
+        'jobs'    => ['first_job', 'second_job'],
+    ],
+
+    'mySecondFlow' => [
+        'options' => ['processes' => 2, 'fail-fast' => true],
+        'jobs'    => ['first_job', 'third_job'],
+    ],
+],
 ```
