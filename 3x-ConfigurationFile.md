@@ -155,7 +155,10 @@ Hook refs can include conditions that control when a flow/job is executed:
     'pre-commit' => [
         'qa',                                                      // always runs
         ['flow' => 'heavy', 'only-on' => ['main', 'develop']],    // only on these branches
+        ['flow' => 'ci', 'exclude-on' => ['GH-*', 'temp/*']],     // skip on these branches
+        ['flow' => 'deploy', 'only-on' => ['release/*'], 'exclude-on' => ['release/beta-*']], // include with exclusions
         ['job' => 'audit', 'only-files' => ['*.php', 'src/**']],   // only if matching files are staged
+        ['job' => 'phpcs', 'only-files' => ['src/*'], 'exclude-files' => ['src/Generated/*']], // include with exclusions
     ],
     'pre-push' => [
         ['flow' => 'fullAnalysis', 'only-on' => ['release/*']],   // supports glob patterns
@@ -163,9 +166,29 @@ Hook refs can include conditions that control when a flow/job is executed:
 ],
 ```
 
-- **`only-on`**: array of branch names or glob patterns (uses `fnmatch`). The ref is skipped if the current branch doesn't match any pattern.
-- **`only-files`**: array of file glob patterns. The ref is skipped if no staged files match any pattern. Patterns use `fnmatch` with `FNM_PATHNAME`.
-- When both conditions are present, they are **AND-ed** — both must be true for the ref to execute.
+#### Pattern syntax
+
+All patterns use **glob** syntax, not regular expressions:
+
+| Pattern | Matches | Example |
+|---|---|---|
+| `*` | Any characters **except `/`** in file patterns | `src/*.php` → `src/User.php` but not `src/Models/User.php` |
+| `*` | Any characters **including `/`** in branch patterns | `release/*` → `release/v2.0` |
+| `**` | Zero or more directory levels (file patterns only) | `src/**/*.php` → `src/User.php`, `src/Models/User.php`, `src/A/B/C.php` |
+| `?` | Exactly one character | `file?.php` → `file1.php`, `fileA.php` |
+| `[abc]` | One character from the set | `file[12].php` → `file1.php`, `file2.php` |
+| `[a-z]` | One character in range | `[A-Z]*.php` → `User.php`, `Config.php` |
+| `[!abc]` | One character **not** in the set | `file[!0-9].php` → `fileA.php` but not `file1.php` |
+
+**Important:** For file patterns (`only-files`/`exclude-files`), `*` does not cross directory separators. Use `**` to match across directories: `src/**/*.php` matches all PHP files under `src/` at any depth.
+
+#### Condition keys
+
+- **`only-on`**: array of branch names or glob patterns. The ref is skipped if the current branch doesn't match any pattern.
+- **`exclude-on`**: array of branch names or glob patterns. The ref is skipped if the current branch matches any pattern. **`exclude-on` always prevails over `only-on`** — if a branch matches both, it is excluded. Can be used alone (without `only-on`) to mean "run on all branches except these".
+- **`only-files`**: array of file glob patterns. The ref is skipped if no staged files match any pattern.
+- **`exclude-files`**: array of file glob patterns. Staged files matching any pattern are excluded from triggering execution. **`exclude-files` always prevails over `only-files`** — if a file matches both, it is excluded. Can be used alone (without `only-files`) to mean "run for everything except these files".
+- When multiple conditions are present, they are **AND-ed** — all must be satisfied for the ref to execute.
 - Simple string refs (retrocompatible) have no conditions and always execute.
 
 When you run `githooks hook`, GitHooks:
