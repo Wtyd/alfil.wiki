@@ -90,7 +90,7 @@ Install git hooks. For each event defined in the `hooks` section of the configur
 1. Creates a `.githooks/<event>` script file.
 2. Runs `git config core.hooksPath .githooks`.
 
-The generated scripts are universal and identical — each one calls `githooks hook:run <event>`, which resolves the event to its configured flows/jobs.
+The generated scripts are universal and identical — each one calls `githooks hook:run <event>`, which resolves the event to its configured flows/jobs. The command prefix is taken from the `hooks.command` config key (defaults to `php vendor/bin/githooks`). See [Configuration File — Custom hook command](3x-ConfigurationFile#custom-hook-command).
 
 ```bash
 githooks hook                  # Install all configured hooks via core.hooksPath
