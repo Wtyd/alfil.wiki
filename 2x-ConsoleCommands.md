@@ -80,7 +80,7 @@ To ensure that it is configured automatically, you can configure the command in 
 ```json
 "scripts": {
     "post-update-cmd": [
-      "Wtyd\\GitHooks\\Utils\\ComposerUpdater::php72orMinorUpdate",
+      "Wtyd\\GitHooks\\Utils\\ComposerUpdater::phpOldVersions",
       "vendor/bin/githooks hook pre-commit MyCustomPrecommit.php"
     ],
     "post-install-cmd": [

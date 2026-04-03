@@ -5,7 +5,8 @@
 - [4. Hooks](#4-hooks)
 - [5. Jobs](#5-jobs)
   - [5.1. Quick Guide](#51-quick-guide)
-  - [5.2. The Custom Type](#52-the-custom-type)
+  - [5.2. Job Inheritance (`extends`)](#52-job-inheritance-extends)
+  - [5.3. The Custom Type](#53-the-custom-type)
 - [6. Check Configuration File](#6-check-configuration-file)
 - [7. Keyword Reference](#7-keyword-reference)
   - [7.1. Jobs](#71-jobs)
@@ -125,6 +126,28 @@ In this section you map git events to flows and/or jobs. Supported events are al
 
 Each hook references one or more flows (or jobs) by name. They are executed in order.
 
+### Conditional execution
+
+Hook refs can include conditions that control when a flow/job is executed:
+
+```php
+'hooks' => [
+    'pre-commit' => [
+        'qa',                                                      // always runs
+        ['flow' => 'heavy', 'only-on' => ['main', 'develop']],    // only on these branches
+        ['job' => 'audit', 'only-files' => ['*.php', 'src/**']],   // only if matching files are staged
+    ],
+    'pre-push' => [
+        ['flow' => 'fullAnalysis', 'only-on' => ['release/*']],   // supports glob patterns
+    ],
+],
+```
+
+- **`only-on`**: array of branch names or glob patterns (uses `fnmatch`). The ref is skipped if the current branch doesn't match any pattern.
+- **`only-files`**: array of file glob patterns. The ref is skipped if no staged files match any pattern. Patterns use `fnmatch` with `FNM_PATHNAME`.
+- When both conditions are present, they are **AND-ed** — both must be true for the ref to execute.
+- Simple string refs (retrocompatible) have no conditions and always execute.
+
 When you run `githooks hook`, GitHooks:
 1. Creates a universal script in `.githooks/<event>` for each configured event.
 2. Runs `git config core.hooksPath .githooks` so git uses these scripts.
@@ -159,7 +182,7 @@ Every job must have a `type`. The supported types are: `phpstan`, `phpcs`, `phpc
 Some options are common to all types while others are specific to each tool:
 
 * **`type`** (mandatory): determines the job's tool and accepted keywords.
-* **`executablePath`**: path to the tool binary. If omitted, GitHooks uses the tool name from the global PATH.
+* **`executablePath`**: path to the tool binary. If omitted, GitHooks auto-detects the binary: first checks `vendor/bin/{tool}`, then falls back to the tool name resolved via system PATH. Does not apply to `custom` or `script` types.
 * **`otherArguments`**: extra CLI flags not natively supported by GitHooks.
 * **`paths`**: directories or files the tool runs against.
 * **`ignoreErrorsOnExit`**: the job returns exit code 0 even if it detects problems.
@@ -168,16 +191,53 @@ Some options are common to all types while others are specific to each tool:
 Example:
 ```php
 'codeLinter' => [
-    'type'           => 'phpcs',
-    'executablePath' => 'phpcs',
-    'paths'          => ['src', 'tests'],
-    'ignore'         => ['vendor'],
-    'standard'       => 'PSR12',
-    'otherArguments' => '--report=summary --parallel=2',
+    'type'     => 'phpcs',
+    'paths'    => ['src', 'tests'],
+    'ignore'   => ['vendor'],
+    'standard' => 'PSR12',
+    // executablePath omitted: auto-detects vendor/bin/phpcs
 ],
 ```
 
-## 5.2. The Custom Type
+## 5.2. Job Inheritance (`extends`)
+
+A job can inherit configuration from another job using the `extends` key. The child job inherits all keys from the parent, and can override any of them:
+
+```php
+'jobs' => [
+    'phpmd_base' => [
+        'type'    => 'phpmd',
+        'rules'   => 'cleancode,codesize,naming,unusedcode',
+        'exclude' => ['vendor'],
+    ],
+    'phpmd_src' => [
+        'extends' => 'phpmd_base',
+        'paths'   => ['src'],
+    ],
+    'phpmd_app' => [
+        'extends' => 'phpmd_base',
+        'paths'   => ['app'],
+    ],
+],
+```
+
+`phpmd_src` and `phpmd_app` both inherit `type`, `rules`, and `exclude` from `phpmd_base`, each adding its own `paths`. The child can override any inherited key:
+
+```php
+'phpmd_light' => [
+    'extends' => 'phpmd_base',
+    'rules'   => 'unusedcode',   // overrides parent's rules
+    'paths'   => ['tests'],
+],
+```
+
+**Rules:**
+- Chained inheritance works: A extends B extends C.
+- Circular references are detected and reported as errors.
+- The `extends` key is removed from the resolved job — it does not appear in the final configuration.
+- The parent job can also be used directly in flows; it doesn't need to be abstract.
+
+## 5.3. The Custom Type
 
 The `custom` type makes GitHooks adaptable to any scenario:
 * Run tools not natively supported by GitHooks.
@@ -246,7 +306,7 @@ The following keys are common to most job types (except `custom`).
 | Keyword              | Description                                                                                | Examples                                       |
 | -------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | `type`               | String. Determines accepted keywords. **Mandatory**.                                       | `phpcs`, `phpcbf`, `phpmd`, `phpunit`, `custom`|
-| `executablePath`     | String. Path to executable. Defaults to tool name in PATH.                                 | `phpcpd`, `vendor/bin/phpcs`, `tools/phpmd`    |
+| `executablePath`     | String. Path to executable. Auto-detects `vendor/bin/{tool}`, then falls back to PATH.     | `vendor/bin/phpcs`, `tools/phpmd`              |
 | `paths`              | Array. Directories or files to analyze.                                                    | `['src']`, `['src', 'app/MyFile.php']`         |
 | `otherArguments`     | String. Extra CLI flags not natively supported.                                            | `'--min-lines=5'`                              |
 | `ignoreErrorsOnExit` | Boolean. Job returns exit 0 even with problems. Default `false`.                           | `true`, `false`                                |

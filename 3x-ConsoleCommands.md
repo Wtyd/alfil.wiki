@@ -10,10 +10,11 @@ GitHooks is based on [Laravel Zero Framework](https://laravel-zero.com/docs/intr
   - [2.3. `hook:run <event>`](#23-hookrun-event)
 - [3. Flow](#3-flow)
 - [4. Job](#4-job)
-- [5. Status and Info](#5-status-and-info)
-  - [5.1. `status`](#51-status)
-  - [5.2. `system:info`](#52-systeminfo)
-- [6. Deprecated: Tool](#6-deprecated-tool)
+- [5. Cache](#5-cache)
+- [6. Status and Info](#6-status-and-info)
+  - [6.1. `status`](#61-status)
+  - [6.2. `system:info`](#62-systeminfo)
+- [7. Deprecated: Tool](#7-deprecated-tool)
 
 All commands that read a configuration file accept `--config=path` to specify a custom path (absolute or relative).
 
@@ -23,10 +24,25 @@ All commands that read a configuration file accept `--config=path` to specify a 
 
 Creates the configuration file `githooks.php` in the root of the project. You can then move it to the `qa/` directory. GitHooks searches both paths for the configuration file.
 
-The generated file uses the v3 hooks/flows/jobs format with examples of all supported job types.
+### Interactive mode (default)
+
+When run interactively, `conf:init` detects QA tools installed in `vendor/bin/` and guides you through the setup:
+
+1. Shows detected tools and asks which to include.
+2. Asks for source directories (comma-separated, default `src`).
+3. Asks which hook events to configure (`pre-commit`, `pre-push`, both, or none).
+4. Generates a tailored `githooks.php` with the selected tools, paths, and hooks.
 
 ```bash
-githooks conf:init             # Generate v3 configuration (default)
+githooks conf:init             # Interactive setup (detects tools in vendor/bin/)
+```
+
+### Non-interactive mode
+
+With `--no-interaction` (or `-n`), `conf:init` copies a template file with examples of all supported job types. Use `--legacy` to generate v2 format.
+
+```bash
+githooks conf:init -n          # Copy template (non-interactive)
 githooks conf:init --legacy    # Generate v2 legacy format
 ```
 
@@ -41,7 +57,11 @@ Validates the configuration file. Checks that:
 - Hook names are valid git events.
 - Unknown configuration keys are detected with warnings.
 
-Reports errors (prevent execution) and warnings (execution continues but results may be unexpected). Shows tables with Options, Hooks, Flows, Jobs and the full command each job will execute.
+Reports errors (prevent execution) and warnings (execution continues but results may be unexpected). Shows tables with Options, Hooks, Flows, Jobs and the full command each job will execute. The Jobs table includes a **Status** column with deep validation:
+
+- **Executable**: checks that the binary exists in the filesystem or PATH.
+- **Paths**: checks that configured directories exist.
+- **Config files**: checks that referenced config files (`.neon`, `.xml`) are accessible.
 
 ```bash
 githooks conf:check
@@ -137,6 +157,8 @@ githooks flow <name> [options]
 | `--fail-fast`    | Stop on first job failure. Overrides config value.       |
 | `--processes=N`  | Number of parallel processes. Overrides config value.    |
 | `--exclude-jobs` | Comma-separated list of jobs to skip.                    |
+| `--only-jobs`    | Comma-separated list of jobs to run (others skipped). Cannot be combined with `--exclude-jobs`. |
+| `--dry-run`      | Show commands without executing. Works with all `--format` options. |
 | `--format`       | Output format: `text` (default), `json`, `junit`.        |
 | `--fast`         | Fast mode — exposes `$GITHOOKS_STAGED_FILES` to custom jobs. |
 | `--monitor`      | Show thread usage report after execution.                |
@@ -147,6 +169,9 @@ Examples:
 githooks flow qa                                    # Run the 'qa' flow
 githooks flow lint --fail-fast                      # Run 'lint' with fail-fast
 githooks flow qa --exclude-jobs=phpunit,phpcpd      # Skip specific jobs
+githooks flow qa --only-jobs=phpstan_src,phpmd_src  # Run only these jobs
+githooks flow qa --dry-run                          # Show commands without running
+githooks flow qa --dry-run --format=json            # Dry-run with JSON output (includes 'command' field)
 githooks flow qa --processes=4                      # Run with 4 parallel processes
 githooks flow qa --format=json                      # JSON output for CI integration
 githooks flow qa --format=junit                     # JUnit XML for test reporting
@@ -174,6 +199,7 @@ githooks job <name> [options]
 
 | Option                     | Description                                              |
 | -------------------------- | -------------------------------------------------------- |
+| `--dry-run`                | Show command without executing.                          |
 | `--format`                 | Output format: `text` (default), `json`, `junit`.        |
 | `--fast`                   | Fast mode — exposes `$GITHOOKS_STAGED_FILES` to custom jobs. |
 | `--config`                 | Path to configuration file (absolute or relative).       |
@@ -181,12 +207,37 @@ githooks job <name> [options]
 Examples:
 ```bash
 githooks job phpstan_src                  # Run a single job
+githooks job phpstan_src --dry-run        # Show command without running
 githooks job phpunit_all --format=json    # JSON output
 ```
 
-# 5. Status and Info
+# 5. Cache
 
-## 5.1. `status`
+## 5.1. `cache:clear`
+
+Delete cache files generated by QA tools.
+
+```bash
+githooks cache:clear                               # Clear all job caches
+githooks cache:clear phpstan_src phpmd_src          # Clear specific job caches
+githooks cache:clear --config=qa/githooks.php       # Use custom config
+```
+
+For each job, GitHooks knows the default cache location:
+
+| Tool          | Default cache                  |
+| ------------- | ------------------------------ |
+| PHPStan       | `{sys_get_temp_dir}/phpstan/` (or `tmpDir` from `.neon` config) |
+| PHPMD         | `.phpmd.cache` (or `cache-file` from job config) |
+| PHPCS         | `.phpcs.cache`                 |
+| Psalm         | `.psalm/cache/`                |
+| PHPUnit       | `.phpunit.result.cache`        |
+
+Without arguments, clears caches for all configured jobs. With job names, clears only those. Reports what was deleted and what was not found.
+
+# 6. Status and Info
+
+## 6.1. `status`
 
 Shows the state of installed hooks and their synchronization with the configuration.
 
@@ -203,7 +254,7 @@ Output shows:
   - **orphan**: installed but not in configuration.
 - **Targets**: the flows/jobs each hook event maps to.
 
-## 5.2. `system:info`
+## 6.2. `system:info`
 
 Shows detected CPU count and current `processes` configuration. Warns if `processes` exceeds available CPUs.
 
@@ -212,7 +263,7 @@ githooks system:info
 githooks system:info --config=qa/githooks.php
 ```
 
-# 6. Deprecated: Tool
+# 7. Deprecated: Tool
 
 > **Deprecated since v3.0.** Will be removed in v4.0. Use `flow` and `job` instead.
 
