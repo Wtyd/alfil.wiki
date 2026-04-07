@@ -287,40 +287,51 @@ The `custom` type makes GitHooks adaptable to any scenario:
 * Run scripts in any language (bash, javascript, python, etc.).
 * Replace removed tools (e.g. `composer audit` replaces `security-checker`).
 
+There are two ways to configure a custom job:
+
+### Simple mode
+
+Use the `script` key for the full command. Simple and direct, but does not support `--fast` acceleration.
+
 ```php
-'backend_tests' => [
-    'type'   => 'custom',
-    'script' => 'vendor/bin/phpunit --colors true --exclude-group quarantine',
-],
-
-'lint_frontend' => [
-    'type'   => 'custom',
-    'script' => 'npx eslint src/',
-],
-
 'composer_audit' => [
     'type'   => 'custom',
     'script' => 'composer audit',
 ],
-```
 
-The custom type accepts these keys:
-* **`script`** (mandatory): the command to execute.
-* **`ignoreErrorsOnExit`**: avoids error when the job finds trouble.
-* **`failFast`**: stop remaining jobs if this one fails.
-
-### Fast mode and `$GITHOOKS_STAGED_FILES`
-
-When running in fast mode (`--fast` flag, or automatically during `pre-commit` hooks), GitHooks exposes the `$GITHOOKS_STAGED_FILES` environment variable to custom job scripts. It contains the list of staged files separated by newlines.
-
-This allows custom jobs to only analyze files that are about to be committed:
-
-```php
-'eslint_staged' => [
+'backend_tests' => [
     'type'   => 'custom',
-    'script' => 'echo "$GITHOOKS_STAGED_FILES" | xargs npx eslint',
+    'script' => 'vendor/bin/phpunit --colors true --exclude-group quarantine',
 ],
 ```
+
+### Structured mode (with paths)
+
+Use `executablePath` + `paths` + optional `otherArguments`. This mode supports `--fast` acceleration when `accelerable: true` — the same path-filtering mechanism used by standard tools like phpstan or phpcs.
+
+```php
+'eslint_src' => [
+    'type'           => 'custom',
+    'executablePath' => 'npx eslint',
+    'paths'          => ['resources/js'],
+    'otherArguments' => '--fix',
+    'accelerable'    => true,
+],
+```
+
+In normal mode, this runs: `npx eslint resources/js --fix`. With `--fast`, it runs against only the staged files within `resources/js/` instead of the entire directory.
+
+### Custom type accepted keys
+
+| Key | Mode | Description |
+|---|---|---|
+| `script` | Simple | The full command to execute. Required if `executablePath` is not set. |
+| `executablePath` | Structured | Path to the executable. Required if `script` is not set. |
+| `paths` | Structured | Directories or files to analyze. |
+| `otherArguments` | Structured | Extra CLI flags appended after paths. |
+| `accelerable` | Structured | Boolean. Opt-in for `--fast` path filtering. Default `false`. |
+| `ignoreErrorsOnExit` | Both | Job returns exit 0 even with problems. |
+| `failFast` | Both | Stop remaining jobs if this one fails. |
 
 # 6. Check Configuration File
 
@@ -354,6 +365,32 @@ The following keys are common to most job types (except `custom`).
 | `otherArguments`     | String. Extra CLI flags not natively supported.                                            | `'--min-lines=5'`                              |
 | `ignoreErrorsOnExit` | Boolean. Job returns exit 0 even with problems. Default `false`.                           | `true`, `false`                                |
 | `failFast`           | Boolean. Stop remaining jobs if this one fails. Default `false`.                           | `true`, `false`                                |
+| `accelerable`        | Boolean. Override `--fast` behavior. Default depends on type (see below).                   | `true`, `false`                                |
+
+#### Fast mode (`--fast`) and the `accelerable` keyword
+
+When running with `--fast` (or automatically during `pre-commit` hooks), GitHooks replaces the `paths` of accelerable jobs with only the staged files that fall within those paths. Jobs with no matching staged files are skipped entirely.
+
+**Default `accelerable` values by type:**
+
+| Type | Default | Reason |
+|---|---|---|
+| phpstan, phpcs, phpcbf, phpmd, parallel-lint, psalm | `true` | Analyze individual source files |
+| phpunit, phpcpd, script | `false` | phpunit runs tests (not source), phpcpd needs full codebase for duplication detection |
+| custom | `false` | Opt-in via `accelerable: true` in structured mode |
+
+You can override the default for any job:
+
+```php
+// Disable acceleration for a specific phpstan job
+'phpstan_full' => [
+    'type'         => 'phpstan',
+    'paths'        => ['src'],
+    'accelerable'  => false,  // always analyzes full paths, even with --fast
+],
+```
+
+Deleted files (staged with `git rm`) are automatically excluded — no tool receives a path to a file that no longer exists.
 
 ### 7.1.2. Type Phpstan
 

@@ -142,7 +142,7 @@ githooks hook:run pre-commit  # Run all flows/jobs mapped to pre-commit
 githooks hook:run pre-push    # Run all flows/jobs mapped to pre-push
 ```
 
-For `pre-commit` events, fast mode is activated automatically — custom jobs receive `$GITHOOKS_STAGED_FILES` with the list of staged files.
+For `pre-commit` events, fast mode is activated automatically — accelerable jobs analyze only staged files instead of full directory paths. See [Configuration File — Fast mode](3x-ConfigurationFile#fast-mode---fast-and-the-accelerable-keyword) for details.
 
 # 3. Flow
 
@@ -160,7 +160,7 @@ githooks flow <name> [options]
 | `--only-jobs`    | Comma-separated list of jobs to run (others skipped). Cannot be combined with `--exclude-jobs`. |
 | `--dry-run`      | Show commands without executing. Works with all `--format` options. |
 | `--format`       | Output format: `text` (default), `json`, `junit`.        |
-| `--fast`         | Fast mode — exposes `$GITHOOKS_STAGED_FILES` to custom jobs. |
+| `--fast`         | Fast mode — accelerable jobs analyze only staged files instead of full paths. |
 | `--monitor`      | Show thread usage report after execution.                |
 | `--config`       | Path to configuration file (absolute or relative).       |
 
@@ -201,7 +201,7 @@ githooks job <name> [options]
 | -------------------------- | -------------------------------------------------------- |
 | `--dry-run`                | Show command without executing.                          |
 | `--format`                 | Output format: `text` (default), `json`, `junit`.        |
-| `--fast`                   | Fast mode — exposes `$GITHOOKS_STAGED_FILES` to custom jobs. |
+| `--fast`                   | Fast mode — accelerable jobs analyze only staged files instead of full paths. |
 | `--config`                 | Path to configuration file (absolute or relative).       |
 
 Examples:
