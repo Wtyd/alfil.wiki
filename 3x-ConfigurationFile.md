@@ -330,6 +330,7 @@ In normal mode, this runs: `npx eslint resources/js --fix`. With `--fast`, it ru
 | `paths` | Structured | Directories or files to analyze. |
 | `otherArguments` | Structured | Extra CLI flags appended after paths. |
 | `accelerable` | Structured | Boolean. Opt-in for `--fast` path filtering. Default `false`. |
+| `execution` | Both | String. Per-job execution mode override (`full`, `fast`, `fast-branch`). |
 | `ignoreErrorsOnExit` | Both | Job returns exit 0 even with problems. |
 | `failFast` | Both | Stop remaining jobs if this one fails. |
 
@@ -366,6 +367,7 @@ The following keys are common to most job types (except `custom`).
 | `ignoreErrorsOnExit` | Boolean. Job returns exit 0 even with problems. Default `false`.                           | `true`, `false`                                |
 | `failFast`           | Boolean. Stop remaining jobs if this one fails. Default `false`.                           | `true`, `false`                                |
 | `accelerable`        | Boolean. Override `--fast` behavior. Default depends on type (see below).                   | `true`, `false`                                |
+| `execution`          | String. Per-job execution mode override. One of `full`, `fast`, `fast-branch`.              | `'full'`, `'fast'`, `'fast-branch'`            |
 
 #### Fast mode (`--fast`) and the `accelerable` keyword
 
@@ -391,6 +393,54 @@ You can override the default for any job:
 ```
 
 Deleted files (staged with `git rm`) are automatically excluded — no tool receives a path to a file that no longer exists.
+
+#### Execution modes (`execution` key)
+
+GitHooks supports 3 execution modes that control which files accelerable jobs analyze:
+
+| Mode | CLI flag | Behavior |
+|---|---|---|
+| `full` | *(default)* | Analyze all configured paths. Safe and complete. |
+| `fast` | `--fast` | Analyze only staged files within configured paths. Ideal for pre-commit hooks. |
+| `fast-branch` | `--fast-branch` | Analyze files that differ between the current branch and the main branch (staged + branch diff). Ideal for CI/CD cumulative analysis. |
+
+The mode can be set at multiple levels (from lowest to highest priority):
+
+1. **CLI flag** (`--fast`, `--fast-branch`): applies to all jobs in the invocation.
+2. **Per-job config** (`execution` key): overrides the CLI flag for that specific job.
+3. **Per-hook-ref config** (`execution` key in hook refs): overrides for that specific hook invocation.
+
+This allows mixing modes within the same flow:
+
+```php
+'jobs' => [
+    // Always runs against all files, even during --fast pre-commit
+    'phpstan_src' => [
+        'type'      => 'phpstan',
+        'paths'     => ['src'],
+        'execution' => 'full',
+    ],
+    // Follows the invocation mode (fast during pre-commit, full otherwise)
+    'phpcs_src' => [
+        'type'     => 'phpcs',
+        'paths'    => ['src'],
+        'standard' => 'PSR12',
+    ],
+],
+```
+
+Hook refs can also specify an execution mode:
+
+```php
+'hooks' => [
+    'pre-commit' => [
+        ['flow' => 'qa', 'execution' => 'fast'],
+    ],
+    'pre-push' => [
+        ['flow' => 'qa', 'execution' => 'fast-branch'],
+    ],
+],
+```
 
 ### 7.1.2. Type Phpstan
 
@@ -494,9 +544,11 @@ A flow is a group of jobs that run together. A job can appear in multiple flows.
 
 | Keyword              | Description                                                                                     | Examples         |
 | -------------------- | ----------------------------------------------------------------------------------------------- | ---------------- |
-| `processes`          | Integer. Total CPU cores budget for parallel execution. Default `1`.                            | `1`, `2`, `4`    |
-| `fail-fast`          | Boolean. Stop the flow when a job fails. Default `false`.                                       | `true`, `false`  |
-| `ignoreErrorsOnExit` | Boolean. Flow returns exit 0 even if any job has errors. Overrides job-level setting. Default `false`. | `true`, `false` |
+| `processes`              | Integer. Total CPU cores budget for parallel execution. Default `1`.                            | `1`, `2`, `4`    |
+| `fail-fast`              | Boolean. Stop the flow when a job fails. Default `false`.                                       | `true`, `false`  |
+| `ignoreErrorsOnExit`     | Boolean. Flow returns exit 0 even if any job has errors. Overrides job-level setting. Default `false`. | `true`, `false` |
+| `main-branch`            | String. Main branch name for `fast-branch` diff computation. Auto-detected if omitted.          | `'main'`, `'master'` |
+| `fast-branch-fallback`   | String. Fallback when `fast-branch` cannot compute the diff (e.g. shallow clone). `'full'` (default) runs with all paths; `'fast'` falls back to staged files only. | `'full'`, `'fast'` |
 
 #### Thread budget
 
